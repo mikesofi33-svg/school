@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Research Test Site</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Research Test Site</h1>
+    <p class="muted">Use this page for lab experiments (DNS/IP/proxy/TLS/filtering) — do not use on networks you don't own.</p>
+  </header>
+
+  <main>
+    <section id="content">
+      <h2>Sample Content</h2>
+      <p>This page contains benign text and a few short phrases you can use to test content-filtering rules.</p>
+
+      <ul>
+        <li>Normal sentence: The quick brown fox jumps over the lazy dog.</li>
+        <li>Test token: RESEARCH-TEST-12345</li>
+        <li>Keyword sample: example-block-keyword</li>
+      </ul>
+
+      <p>Visit <a href="/status">/status</a> to see a JSON status endpoint.</p>
+    </section>
+
+    <section id="images">
+      <h2>Inline Image</h2>
+      <p>Below is a tiny inline SVG used to avoid external hosting:</p>
+      <div class="svg-wrap">
+        <!-- small inline SVG -->
+        <svg width="120" height="80" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+          <rect width="120" height="80" rx="8" fill="#2d7aee"/>
+          <text x="60" y="46" font-family="sans-serif" font-size="16" fill="#fff" text-anchor="middle">TEST SITE</text>
+        </svg>
+      </div>
+    </section>
+
+    <section id="js-test">
+      <h2>JS Fetch Test</h2>
+      <p>Click to fetch <code>/status</code> (helps observe blocking at XHR/fetch level)</p>
+      <button id="btn">Fetch /status</button>
+      <pre id="out"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <small>For lab use only — do not attempt to bypass policies on third-party networks.</small>
+  </footer>
+
+  <script>
+    document.getElementById('btn').addEventListener('click', async () => {
+      const out = document.getElementById('out');
+      out.textContent = 'Fetching…';
+      try {
+        const r = await fetch('/status', {cache: 'no-store'});
+        const t = await r.text();
+        out.textContent = `HTTP ${r.status} ${r.statusText}\n\n${t}`;
+      } catch (e) {
+        out.textContent = 'Error: ' + e;
+      }
+    });
+  </script>
+</body>
+</html>
+
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+body{max-width:900px;margin:28px auto;padding:16px;line-height:1.5;color:#111}
+header h1{margin:0 0 6px}
+.muted{color:#666;margin:0 0 12px}
+svg{display:block;margin:8px 0}
+pre{background:#f6f8fa;padding:10px;border-radius:6px;overflow:auto}
+button{padding:8px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer}
+
+from http.server import SimpleHTTPRequestHandler, HTTPServer
+import json
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/status':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            payload = {'status':'ok','time':__import__('time').time()}
+            self.wfile.write(json.dumps(payload).encode())
+        else:
+            super().do_GET()
+
+if __name__ == '__main__':
+    HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
+
+docker build -t testsite .
+docker run --rm -p 8080:80 testsite
